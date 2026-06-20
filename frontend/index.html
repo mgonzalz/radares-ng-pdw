@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VIGÍA · NG-PDW Lab</title><link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="brand-mark">V</span><div><b>VIGÍA</b><small>NG‑PDW SIMULATION LAB</small></div></div>
+    <div class="header-status"><span id="liveDot" class="dot"></span><span id="liveLabel">EN ESPERA</span><span class="clock" id="clock">00:00:00.000</span></div>
+  </header>
+  <main>
+    <aside>
+      <div class="section-head"><span>ESCENARIO</span><button id="newBtn" title="Nuevo escenario">＋</button></div>
+      <label>Biblioteca</label><select id="scenarioSelect"><option value="">Nuevo escenario</option></select>
+      <label>Nombre</label><input id="scenarioName" value="Estrecho Norte">
+      <label>Descripción</label><textarea id="scenarioDescription" rows="2">Escenario electromagnético de pruebas</textarea>
+      <div class="actions"><button id="saveBtn">Guardar JSON</button><button id="importBtn" class="ghost">Importar</button><input id="fileInput" type="file" accept="application/json" hidden></div>
+      <div class="section-head emit-head"><span>EMISORES <i id="emitterCount">0</i></span><button id="addEmitterBtn">＋</button></div>
+      <div id="emitterList" class="emitter-list"></div>
+      <p class="lock-note">Los parámetros quedan bloqueados al iniciar para conservar la coherencia temporal.</p>
+    </aside>
+
+    <section class="workspace">
+      <nav><button class="tab active" data-tab="monitor">Monitor</button><button class="tab" data-tab="config">Configuración</button><button class="tab" data-tab="data">Datos NG‑PDW</button></nav>
+      <div id="monitor" class="panel active">
+        <div class="metrics">
+          <article><span>PULSOS RECIBIDOS</span><strong id="generated">0</strong><small id="rate">0 PDW/s</small></article>
+          <article><span>TIEMPO SIMULADO</span><strong id="simTime">0.000 s</strong><small>TOA común</small></article>
+          <article><span>PÉRDIDA</span><strong id="loss">0.00%</strong><small>objetivo 2%</small></article>
+          <article><span>EMISORES ACTIVOS</span><strong id="activeEmitters">0</strong><small>relojes independientes</small></article>
+        </div>
+        <div class="viz-grid">
+          <article class="chart wide"><div class="chart-title"><span>FRECUENCIA / TOA</span><b>VENTANA 8 s</b></div><canvas id="freqCanvas"></canvas></article>
+          <article class="chart"><div class="chart-title"><span>AMPLITUD</span><b>dBm</b></div><canvas id="powerCanvas"></canvas></article>
+          <article class="chart polar-card"><div class="chart-title"><span>COBERTURA ANGULAR</span><b>AOA</b></div><canvas id="aoaCanvas"></canvas></article>
+        </div>
+        <div class="feed-head"><span>TRAZA EN VIVO</span><span id="feedStatus">Esperando datos…</span></div>
+        <div class="table-wrap"><table><thead><tr><th>TOA ns</th><th>Track</th><th>Frecuencia</th><th>PW</th><th>PRI</th><th>Potencia</th><th>AOA</th><th>Canal</th><th>IPM</th></tr></thead><tbody id="liveRows"></tbody></table></div>
+      </div>
+      <div id="config" class="panel">
+        <div class="empty" id="noEmitter">Selecciona o crea un emisor para editar sus parámetros.</div>
+        <form id="emitterForm" class="config-grid" hidden>
+          <fieldset><legend>IDENTIFICACIÓN</legend><label>TrackID<input name="track_id" type="number" min="1"></label><label>Nombre<input name="name"></label><label>Color<input name="color" type="color"></label><label>Tipo<select name="radar_type"><option>Fixed</option><option>Diversity</option><option>Hopping</option><option>Stagger</option><option>LPI/FMCW</option></select></label></fieldset>
+          <fieldset><legend>FRECUENCIA</legend><label>Central · MHz<input name="frequency_mhz" type="number"></label><label>BW instantáneo · MHz<input name="bandwidth_mhz" type="number" step=".1"></label><label class="span2">Secuencia hopping · MHz<input name="hopping_frequencies_mhz" placeholder="2900, 3050, 3200"></label><label>Pulsos por dwell<input name="pulses_per_dwell" type="number"></label><label>Canal RF<input name="channel_id" type="number"></label></fieldset>
+          <fieldset><legend>TEMPORIZACIÓN</legend><label>Tipo PRI<select name="pri_type"><option value="0">Fijo</option><option value="1">Jitter</option><option value="2">Stagger</option><option value="3">Dwell & switch</option></select></label><label>PRI · µs<input name="pri_us" type="number"></label><label>PRI mínimo · µs<input name="pri_min_us" type="number"></label><label>PRI máximo · µs<input name="pri_max_us" type="number"></label><label class="span2">Patrón stagger · µs<input name="stagger_pattern_us" placeholder="800, 950, 1100"></label></fieldset>
+          <fieldset><legend>PULSO E INTRA-PULSO</legend><label>Modo PW<select name="pw_mode"><option value="fixed">Fijo</option><option value="range">Rango</option><option value="set">Conjunto</option></select></label><label>PW · µs<input name="pw_us" type="number" step=".01"></label><label>PW mínimo · µs<input name="pw_min_us" type="number" step=".01"></label><label>PW máximo · µs<input name="pw_max_us" type="number" step=".01"></label><label>Opciones PW · µs<input name="pw_options_us" placeholder=".5, 1, 2"></label><label>IPM<input name="ipm_type" placeholder="LFM / NLFM / PSK"></label><label>Slope · MHz/µs<input name="slope_mhz_per_us" type="number" step=".1"></label><label>Chip rate · Mcps<input name="chip_rate_mcps" type="number"></label></fieldset>
+          <fieldset><legend>ANTENA</legend><label>Periodo escaneo · s<input name="scan_period_s" type="number" step=".1"></label><label>Ancho de haz · °<input name="beamwidth_deg" type="number" step=".1"></label><label>AOA · °<input name="aoa_deg" type="number"></label><label>Amplitud base · dBm<input name="base_amplitude_dbm" type="number"></label><label class="check"><input name="aesa" type="checkbox"> Array AESA</label><label class="check"><input name="coherence" type="checkbox"> Coherente</label></fieldset>
+          <div class="form-actions"><button type="button" id="duplicateBtn" class="ghost">Duplicar</button><button type="button" id="deleteEmitterBtn" class="danger">Eliminar</button></div>
+        </form>
+      </div>
+      <div id="data" class="panel"><div class="data-toolbar"><div><h2>Registro NG‑PDW</h2><p>Campos Core y extendidos según las tablas 5.7 del documento.</p></div><button id="downloadBtn" disabled>Descargar CSV</button></div><div class="table-wrap full"><table><thead><tr><th>TOA_ns</th><th>TrackID</th><th>Freq_MHz</th><th>BW</th><th>PA</th><th>SNR</th><th>PW</th><th>PRI Type</th><th>Slope</th><th>Flags</th></tr></thead><tbody id="dataRows"></tbody></table></div></div>
+      <footer><label>Velocidad <select id="speed"><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="5">×5</option><option value="20">×20</option></select></label><button id="startBtn" class="primary">▶ INICIAR SIMULACIÓN</button><button id="stopBtn" class="stop" disabled>■ DETENER Y CERRAR CSV</button></footer>
+    </section>
+  </main>
+  <div id="toast"></div><script src="/app.js"></script>
+</body></html>
+
